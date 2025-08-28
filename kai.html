@@ -1,0 +1,466 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Aplikasi Kepala Stasiun Madiun</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        .gradient-bg {
+            background: linear-gradient(135deg, #f97316 0%, #3b82f6 100%);
+        }
+        .card-shadow {
+            box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+        }
+        .btn-primary {
+            background: linear-gradient(135deg, #f97316 0%, #3b82f6 100%);
+            transition: all 0.3s ease;
+        }
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(0,0,0,0.2);
+        }
+    </style>
+</head>
+<body class="min-h-screen bg-gray-50">
+    <!-- Header -->
+    <header class="gradient-bg text-white py-6 shadow-lg">
+        <div class="container mx-auto px-4">
+            <h1 class="text-3xl font-bold text-center">APLIKASI KEPALA STASIUN MADIUN</h1>
+            <p class="text-center mt-2 text-lg opacity-90">Ceklis Pemeriksaan Stasiun Madiun</p>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="container mx-auto px-4 py-8">
+        <div class="max-w-4xl mx-auto">
+            <!-- Form Card -->
+            <div class="bg-white rounded-xl card-shadow p-8 mb-8">
+                <form id="checklistForm">
+                    <!-- Row 1: Tanggal dan Ruang -->
+                    <div class="grid md:grid-cols-2 gap-6 mb-6">
+                        <div>
+                            <label class="block text-gray-700 font-semibold mb-2">Tanggal Pemeriksaan</label>
+                            <input type="date" id="tanggal" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent" required>
+                        </div>
+                        <div>
+                            <label class="block text-gray-700 font-semibold mb-2">Pilihan Ruang</label>
+                            <select id="ruang" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent" required>
+                                <option value="">Pilih Ruang</option>
+                                <option value="PPKA">PPKA (Pengatur Perjalanan Kereta Api)</option>
+                                <option value="PAP">PAP (Pengawas Peron)</option>
+                                <option value="PLR">PLR (Petugas Langsir)</option>
+                                <option value="PJL">PJL (Petugas Perlintasan)</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- Row 2: Nama Petugas dan Dinasan -->
+                    <div class="grid md:grid-cols-2 gap-6 mb-8">
+                        <div>
+                            <label class="block text-gray-700 font-semibold mb-2">Nama Petugas</label>
+                            <select id="namaPetugas" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent" required disabled>
+                                <option value="">Pilih ruang terlebih dahulu</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-gray-700 font-semibold mb-2">Dinasan</label>
+                            <select id="dinasan" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent" required>
+                                <option value="">Pilih Dinasan</option>
+                                <option value="Pagi">Pagi</option>
+                                <option value="Siang">Siang</option>
+                                <option value="Malam">Malam</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- Objek Pemeriksaan -->
+                    <div id="objekPemeriksaan" class="mb-8" style="display: none;">
+                        <h3 class="text-xl font-bold text-gray-800 mb-4 pb-2 border-b-2 border-orange-500">Objek Pemeriksaan</h3>
+                        <div id="objekList" class="space-y-4"></div>
+                    </div>
+
+                    <!-- Pendukung Perjalanan KA -->
+                    <div id="pendukungPerjalanan" class="mb-8" style="display: none;">
+                        <h3 class="text-xl font-bold text-gray-800 mb-4 pb-2 border-b-2 border-blue-500">Pendukung Perjalanan KA</h3>
+                        <div id="pendukungList" class="space-y-4"></div>
+                    </div>
+
+                    <!-- Submit Button -->
+                    <div class="text-center">
+                        <button type="submit" class="btn-primary text-white px-8 py-3 rounded-lg font-semibold text-lg">
+                            Simpan dan Kirim Laporan
+                        </button>
+                    </div>
+                </form>
+            </div>
+
+            <!-- Hasil Laporan -->
+            <div id="hasilLaporan" class="bg-white rounded-xl card-shadow p-8" style="display: none;">
+                <h3 class="text-2xl font-bold text-gray-800 mb-6 text-center">Hasil Pemeriksaan</h3>
+                <div id="laporanContent"></div>
+                <div class="text-center mt-6">
+                    <button onclick="resetForm()" class="bg-gray-500 hover:bg-gray-600 text-white px-6 py-2 rounded-lg">
+                        Buat Pemeriksaan Baru
+                    </button>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Footer -->
+    <footer class="gradient-bg text-white py-6 mt-12">
+        <div class="container mx-auto px-4 text-center">
+            <p class="text-lg font-semibold">DAOP 7 MADIUN PT. Kereta Api (Persero)</p>
+        </div>
+    </footer>
+
+    <script>
+        // Data petugas berdasarkan ruang
+        const petugasData = {
+            PPKA: [
+                "Ridho Wardianto / 60570",
+                "Gagat Budi Prasetyo / 60895", 
+                "Heri Suyatman / 61715",
+                "Tigor Dwi C S / 61426"
+            ],
+            PAP: [
+                "Ariyan Tri Utomo / 64770",
+                "Tri Hartanto / 56008",
+                "Dedi Dwi Prastya / 59569",
+                "Edi Suparno / 56007"
+            ],
+            PLR: [
+                "Bagus Priyonggo / 59505",
+                "Hartono / 59566",
+                "Wirawan / 59563",
+                "Krisdiwanto / 56009",
+                "Era Gusthani A / 53168",
+                "Edy Suwarno / 53135",
+                "Nanang S / 59630",
+                "Anas Wahyu H / 62219",
+                "Ribut Santoso / 59574",
+                "Dhimas Ilma F / 59498"
+            ],
+            PJL: [
+                "Budi Utomo / 59614",
+                "Arief S / 59568",
+                "Heru Kristanto / 53148",
+                "Mulyono / 59629",
+                "Rohmat Yulianto / 2507020012",
+                "Anang Sutanto / 2507020027",
+                "Yolanda Edo A / 2507020018",
+                "Prayitno / 2507020014",
+                "M Mahendra / 2507020016",
+                "Andrik Purwanto / 2507020019",
+                "Febry Yansah / 2507020015",
+                "Hendra Agus W / 2507020013"
+            ]
+        };
+
+        // Data objek pemeriksaan
+        const objekPemeriksaanData = {
+            PPKA: [
+                "Serah Terima Dinasan",
+                "Buku Warta KA",
+                "Bentuk 84",
+                "Buku Ijin Kerja PPKW",
+                "Buku Penulisan 1 Hari 1 Pasal",
+                "Catatan Gangguan Operasional",
+                "Buku Penjagaan Pemutus Plombir"
+            ],
+            PAP: [
+                "Serah Terima Dinasan",
+                "Buku 1 Hari 1 Pasal",
+                "Bentuk 84",
+                "Form Perintah Langsir",
+                "Daftar Hadir",
+                "Bentuk 89,90,91,92"
+            ],
+            PLR: [
+                "Serah Terima Dinasan",
+                "Buku 1 Hari 1 Pasal",
+                "Buku Penjagaan Stopblok"
+            ],
+            PJL: [
+                "Serah Terima Dinasan",
+                "Buku 1 Hari 1 Pasal",
+                "Buku Realisasi KA"
+            ]
+        };
+
+        // Data pendukung perjalanan
+        const pendukungData = {
+            PPKA: [
+                "Gapeka", "PDPS", "Gambar Emplasemen", "PPK Berlaku", "MAlka Berlaku", 
+                "WAM Berlaku", "Daftar Jalur", "Papan Pantauan Taspat", "Buku Peraturan Stasiun", 
+                "APAR", "Kotak P3K dan Isi", "APD"
+            ],
+            PAP: [
+                "Gapeka", "PDPS", "Gambar Emplasemen", "PPK Berlaku", "MAlka Berlaku", 
+                "WAM Berlaku", "Daftar Jalur", "Papan Pantauan Taspat", "Stopblok", 
+                "Apitan Lidah Wesel", "Semboyan 40 Siang", "Semboyan 40 Malam", 
+                "Komputer Online", "APAR", "Kotak P3K dan Isi", "APD"
+            ],
+            PLR: [
+                "Bendera Merah", "Peluit", "Papan Pemasangan Stopblok", "APD", "P3K"
+            ],
+            PJL: [
+                "Bendera Merah", "Bendera Kuning", "Peluit", "APD", "P3K"
+            ]
+        };
+
+        // Event listener untuk perubahan ruang
+        document.getElementById('ruang').addEventListener('change', function() {
+            const ruang = this.value;
+            const namaPetugasSelect = document.getElementById('namaPetugas');
+            
+            // Reset dan update dropdown nama petugas
+            namaPetugasSelect.innerHTML = '<option value="">Pilih Nama Petugas</option>';
+            
+            if (ruang && petugasData[ruang]) {
+                namaPetugasSelect.disabled = false;
+                petugasData[ruang].forEach(petugas => {
+                    const option = document.createElement('option');
+                    option.value = petugas;
+                    option.textContent = petugas;
+                    namaPetugasSelect.appendChild(option);
+                });
+                
+                // Tampilkan objek pemeriksaan
+                showObjekPemeriksaan(ruang);
+                showPendukungPerjalanan(ruang);
+            } else {
+                namaPetugasSelect.disabled = true;
+                document.getElementById('objekPemeriksaan').style.display = 'none';
+                document.getElementById('pendukungPerjalanan').style.display = 'none';
+            }
+        });
+
+        function showObjekPemeriksaan(ruang) {
+            const container = document.getElementById('objekList');
+            const section = document.getElementById('objekPemeriksaan');
+            
+            container.innerHTML = '';
+            
+            if (objekPemeriksaanData[ruang]) {
+                objekPemeriksaanData[ruang].forEach((objek, index) => {
+                    const div = document.createElement('div');
+                    div.className = 'flex items-center space-x-4 p-4 bg-gray-50 rounded-lg';
+                    div.innerHTML = `
+                        <input type="checkbox" id="objek_${index}" name="objek_${index}" class="w-5 h-5 text-blue-600">
+                        <label for="objek_${index}" class="flex-1 text-gray-700 font-medium">${objek}</label>
+                        <button type="button" onclick="openCamera('objek_${index}')" class="bg-blue-500 hover:bg-blue-600 text-white px-3 py-1 rounded text-sm">
+                            📷 Foto
+                        </button>
+                        <input type="file" id="foto_objek_${index}" accept="image/*" capture="camera" style="display: none;" onchange="handlePhotoUpload(this, 'objek_${index}')">
+                        <div id="preview_objek_${index}" class="hidden">
+                            <img class="w-16 h-16 object-cover rounded border">
+                        </div>
+                    `;
+                    container.appendChild(div);
+                });
+                section.style.display = 'block';
+            }
+        }
+
+        function showPendukungPerjalanan(ruang) {
+            const container = document.getElementById('pendukungList');
+            const section = document.getElementById('pendukungPerjalanan');
+            
+            container.innerHTML = '';
+            
+            if (pendukungData[ruang]) {
+                pendukungData[ruang].forEach((item, index) => {
+                    const div = document.createElement('div');
+                    div.className = 'p-4 bg-gray-50 rounded-lg';
+                    div.innerHTML = `
+                        <div class="flex items-center space-x-4 mb-2">
+                            <span class="flex-1 text-gray-700 font-medium">${item}</span>
+                            <label class="flex items-center space-x-2">
+                                <input type="radio" name="pendukung_${index}" value="ada" class="text-green-600" onchange="toggleKeterangan('pendukung_${index}', false)">
+                                <span class="text-green-600">Ada</span>
+                            </label>
+                            <label class="flex items-center space-x-2">
+                                <input type="radio" name="pendukung_${index}" value="tidak_ada" class="text-red-600" onchange="toggleKeterangan('pendukung_${index}', true)">
+                                <span class="text-red-600">Tidak Ada</span>
+                            </label>
+                        </div>
+                        <div id="keterangan_pendukung_${index}" class="hidden mt-2">
+                            <textarea placeholder="Keterangan..." class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm" rows="2"></textarea>
+                        </div>
+                    `;
+                    container.appendChild(div);
+                });
+                section.style.display = 'block';
+            }
+        }
+
+        function toggleKeterangan(name, show) {
+            const keteranganDiv = document.getElementById(`keterangan_${name}`);
+            if (show) {
+                keteranganDiv.classList.remove('hidden');
+            } else {
+                keteranganDiv.classList.add('hidden');
+            }
+        }
+
+        function openCamera(objekId) {
+            document.getElementById(`foto_${objekId}`).click();
+        }
+
+        function handlePhotoUpload(input, objekId) {
+            if (input.files && input.files[0]) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    const preview = document.getElementById(`preview_${objekId}`);
+                    const img = preview.querySelector('img');
+                    img.src = e.target.result;
+                    preview.classList.remove('hidden');
+                };
+                reader.readAsDataURL(input.files[0]);
+            }
+        }
+
+        // Handle form submission
+        document.getElementById('checklistForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            // Kumpulkan data form
+            const formData = new FormData(this);
+            const data = {
+                tanggal: document.getElementById('tanggal').value,
+                ruang: document.getElementById('ruang').value,
+                namaPetugas: document.getElementById('namaPetugas').value,
+                dinasan: document.getElementById('dinasan').value,
+                objekPemeriksaan: [],
+                pendukungPerjalanan: []
+            };
+
+            // Kumpulkan data objek pemeriksaan
+            const objekInputs = document.querySelectorAll('[id^="objek_"]');
+            objekInputs.forEach(input => {
+                if (input.type === 'checkbox') {
+                    const label = document.querySelector(`label[for="${input.id}"]`);
+                    data.objekPemeriksaan.push({
+                        item: label.textContent,
+                        checked: input.checked,
+                        foto: document.getElementById(`foto_${input.id}`).files.length > 0
+                    });
+                }
+            });
+
+            // Kumpulkan data pendukung perjalanan
+            const pendukungInputs = document.querySelectorAll('[name^="pendukung_"]');
+            const processedPendukung = new Set();
+            
+            pendukungInputs.forEach(input => {
+                if (input.checked && !processedPendukung.has(input.name)) {
+                    processedPendukung.add(input.name);
+                    const index = input.name.split('_')[1];
+                    const itemText = input.closest('.p-4').querySelector('.text-gray-700').textContent;
+                    const keteranganTextarea = document.querySelector(`#keterangan_${input.name} textarea`);
+                    
+                    data.pendukungPerjalanan.push({
+                        item: itemText,
+                        status: input.value,
+                        keterangan: keteranganTextarea ? keteranganTextarea.value : ''
+                    });
+                }
+            });
+
+            // Tampilkan hasil laporan
+            showLaporan(data);
+            
+            // Simulasi pengiriman ke Google Sheets
+          // Kirim ke Google Spreadsheet via Apps Script
+fetch("PASTE_URL_WEB_APP_ANDA", {
+    method: "POST",
+    body: JSON.stringify(data)
+})
+.then(res => res.json())
+.then(response => {
+    console.log("Sukses:", response);
+    alert("Data berhasil dikirim ke Google Spreadsheet!");
+    showLaporan(data); // tampilkan hasil laporan di halaman
+})
+.catch(err => {
+    console.error("Error:", err);
+    alert("Gagal kirim data ke Google Spreadsheet!");
+});
+
+        });
+
+        function showLaporan(data) {
+            const laporanContent = document.getElementById('laporanContent');
+            
+            let html = `
+                <div class="bg-gray-50 p-6 rounded-lg mb-6">
+                    <h4 class="font-bold text-lg mb-4">Informasi Pemeriksaan</h4>
+                    <div class="grid md:grid-cols-2 gap-4">
+                        <p><strong>Tanggal:</strong> ${data.tanggal}</p>
+                        <p><strong>Ruang:</strong> ${data.ruang}</p>
+                        <p><strong>Petugas:</strong> ${data.namaPetugas}</p>
+                        <p><strong>Dinasan:</strong> ${data.dinasan}</p>
+                    </div>
+                </div>
+
+                <div class="mb-6">
+                    <h4 class="font-bold text-lg mb-4">Objek Pemeriksaan</h4>
+                    <div class="space-y-2">
+            `;
+            
+            data.objekPemeriksaan.forEach(objek => {
+                html += `
+                    <div class="flex items-center justify-between p-3 bg-gray-50 rounded">
+                        <span>${objek.item}</span>
+                        <div class="flex items-center space-x-2">
+                            <span class="${objek.checked ? 'text-green-600' : 'text-red-600'}">${objek.checked ? '✓' : '✗'}</span>
+                            ${objek.foto ? '<span class="text-blue-600">📷</span>' : ''}
+                        </div>
+                    </div>
+                `;
+            });
+            
+            html += `
+                    </div>
+                </div>
+
+                <div>
+                    <h4 class="font-bold text-lg mb-4">Pendukung Perjalanan KA</h4>
+                    <div class="space-y-2">
+            `;
+            
+            data.pendukungPerjalanan.forEach(item => {
+                html += `
+                    <div class="p-3 bg-gray-50 rounded">
+                        <div class="flex items-center justify-between">
+                            <span>${item.item}</span>
+                            <span class="${item.status === 'ada' ? 'text-green-600' : 'text-red-600'}">${item.status === 'ada' ? 'Ada' : 'Tidak Ada'}</span>
+                        </div>
+                        ${item.keterangan ? `<p class="text-sm text-gray-600 mt-1"><strong>Keterangan:</strong> ${item.keterangan}</p>` : ''}
+                    </div>
+                `;
+            });
+            
+            html += '</div></div>';
+            
+            laporanContent.innerHTML = html;
+            document.getElementById('hasilLaporan').style.display = 'block';
+            document.getElementById('checklistForm').parentElement.style.display = 'none';
+        }
+
+        function resetForm() {
+            document.getElementById('checklistForm').reset();
+            document.getElementById('namaPetugas').disabled = true;
+            document.getElementById('objekPemeriksaan').style.display = 'none';
+            document.getElementById('pendukungPerjalanan').style.display = 'none';
+            document.getElementById('hasilLaporan').style.display = 'none';
+            document.getElementById('checklistForm').parentElement.style.display = 'block';
+        }
+
+        // Set tanggal hari ini sebagai default
+        document.getElementById('tanggal').valueAsDate = new Date();
+    </script>
+<script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'97613ad6013dfcfa',t:'MTc1NjM1NzA2Ny4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
